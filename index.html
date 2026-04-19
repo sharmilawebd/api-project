@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NASA Space Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --black: #02040a;
+    --deep: #060c1a;
+    --panel: #0a1128;
+    --panel2: #0d1530;
+    --border: rgba(100,180,255,0.15);
+    --border2: rgba(100,180,255,0.3);
+    --accent: #4fc3f7;
+    --accent2: #00e5ff;
+    --danger: #ff5252;
+    --safe: #69f0ae;
+    --warn: #ffd740;
+    --text: #d0e8ff;
+    --muted: rgba(160,210,255,0.5);
+    --glow: 0 0 18px rgba(79,195,247,0.35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Mono', monospace;
+    background: var(--black);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* STARFIELD */
+  #starfield {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 20% 50%, #091225 0%, var(--black) 70%);
+  }
+  .star {
+    position: absolute; border-radius: 50%; background: #fff;
+    animation: twinkle var(--d, 3s) ease-in-out infinite var(--delay, 0s);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: var(--min, 0.2); transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  /* LAYOUT */
+  .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* HEADER */
+  header {
+    padding: 40px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .logo-icon {
+    width: 52px; height: 52px; flex-shrink: 0;
+    border: 1px solid var(--accent); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; box-shadow: var(--glow);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow:var(--glow);} 50%{box-shadow:0 0 32px rgba(79,195,247,0.6);} }
+  .header-text h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(20px, 4vw, 36px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header-text p {
+    font-size: 11px; color: var(--muted); letter-spacing: 3px; margin-top: 4px; text-transform: uppercase;
+  }
+  .api-badge {
+    margin-left: auto; font-size: 10px; letter-spacing: 2px;
+    border: 1px solid var(--border2); border-radius: 4px;
+    padding: 6px 12px; color: var(--muted); text-transform: uppercase; white-space: nowrap;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; padding: 14px 20px;
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; position: relative; transition: color 0.2s;
+  }
+  .tab::after {
+    content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+    height: 2px; background: var(--accent2);
+    transform: scaleX(0); transition: transform 0.2s; transform-origin: left;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); }
+  .tab.active::after { transform: scaleX(1); }
+
+  /* SECTION */
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* CONTROLS ROW */
+  .controls {
+    display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+    margin-bottom: 28px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 18px 20px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); font-family: 'Orbitron', sans-serif;
+  }
+  .field input, .field select {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px; background: var(--panel2);
+    border: 1px solid var(--border2); border-radius: 4px;
+    color: var(--text); padding: 9px 12px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,195,247,0.15);
+  }
+  .field select option { background: var(--panel2); }
+
+  /* BUTTONS */
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; padding: 10px 20px;
+    border-radius: 4px; cursor: pointer; transition: all 0.15s;
+    border: 1px solid var(--accent2); color: var(--accent2);
+    background: rgba(0,229,255,0.05);
+  }
+  .btn:hover {
+    background: rgba(0,229,255,0.15); box-shadow: 0 0 12px rgba(0,229,255,0.25);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.secondary { border-color: var(--border2); color: var(--muted); background: none; }
+  .btn.secondary:hover { border-color: var(--accent); color: var(--accent); background: rgba(79,195,247,0.05); }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 16px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stat-card .num {
+    font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 700;
+    color: var(--accent2);
+  }
+  .stat-card .num.danger { color: var(--danger); }
+  .stat-card .num.safe { color: var(--safe); }
+  .stat-card .lbl { font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+
+  /* APOD */
+  .apod-wrapper {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .apod-img-wrap { position: relative; overflow: hidden; max-height: 520px; }
+  .apod-img-wrap img { width: 100%; display: block; object-fit: cover; }
+  .apod-img-wrap .img-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--panel) 0%, transparent 50%);
+  }
+  .apod-body { padding: 28px 32px; }
+  .apod-body h2 {
+    font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700;
+    color: #fff; margin-bottom: 6px; letter-spacing: 1px;
+  }
+  .apod-meta {
+    display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .apod-meta span { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .apod-meta span strong { color: var(--accent); }
+  .apod-explanation {
+    font-size: 13px; line-height: 1.85; color: rgba(208,232,255,0.75);
+    max-width: 760px;
+  }
+  .apod-video-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--accent2); font-size: 12px; letter-spacing: 2px;
+    text-decoration: none; border: 1px solid rgba(0,229,255,0.3);
+    padding: 10px 18px; border-radius: 4px; margin-bottom: 16px;
+    transition: all 0.2s;
+  }
+  .apod-video-link:hover { background: rgba(0,229,255,0.1); box-shadow: var(--glow); }
+
+  /* MARS GRID */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .photo-item {
+    border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+    cursor: pointer; transition: all 0.2s; background: var(--panel);
+    position: relative;
+  }
+  .photo-item:hover {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 12px rgba(79,195,247,0.2);
+  }
+  .photo-item img {
+    width: 100%; height: 150px; object-fit: cover; display: block;
+    filter: sepia(30%) saturate(120%);
+  }
+  .photo-info { padding: 10px 12px; }
+  .photo-info .cam-name { font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 1px; }
+  .photo-info .cam-full { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* NEO CARDS */
+  .neo-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;
+  }
+  .neo-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 18px 20px; position: relative; overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .neo-card:hover { border-color: var(--border2); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+  .neo-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .neo-card.hazardous { border-color: rgba(255,82,82,0.3); }
+  .neo-card.hazardous::before { background: var(--danger); box-shadow: 0 0 8px rgba(255,82,82,0.5); }
+  .neo-card.safe-neo::before { background: var(--safe); }
+  .neo-name {
+    font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 700;
+    color: #fff; margin-bottom: 14px; padding-right: 60px; line-height: 1.4;
+  }
+  .badge {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 20px;
+  }
+  .badge.danger { background: rgba(255,82,82,0.15); color: var(--danger); border: 1px solid rgba(255,82,82,0.4); }
+  .badge.safe { background: rgba(105,240,174,0.1); color: var(--safe); border: 1px solid rgba(105,240,174,0.3); }
+  .neo-stats { display: flex; flex-direction: column; gap: 8px; }
+  .neo-stat { display: flex; justify-content: space-between; align-items: center; }
+  .neo-stat .key { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .neo-stat .val { font-size: 12px; color: var(--text); font-weight: 700; }
+  .neo-stat .val.highlight { color: var(--warn); }
+  .neo-divider { height: 1px; background: var(--border); margin: 10px 0; }
+  .approach-date { font-size: 10px; color: var(--muted); margin-top: 10px; letter-spacing: 1px; }
+
+  /* LIGHTBOX */
+  #lightbox {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(2,4,10,0.92); align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  #lightbox.open { display: flex; }
+  .lightbox-inner {
+    max-width: 800px; width: 100%;
+    background: var(--panel); border: 1px solid var(--border2);
+    border-radius: 10px; overflow: hidden;
+    animation: scaleIn 0.2s ease;
+  }
+  @keyframes scaleIn { from {transform:scale(0.95);opacity:0;} to {transform:scale(1);opacity:1;} }
+  .lightbox-inner img { width: 100%; max-height: 60vh; object-fit: contain; background: #000; display: block; }
+  .lightbox-body { padding: 20px 24px; }
+  .lightbox-body h3 { font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent2); margin-bottom: 6px; }
+  .lightbox-body p { font-size: 12px; color: var(--muted); }
+  .lightbox-close {
+    float: right; background: none; border: 1px solid var(--border2);
+    color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1;
+    padding: 4px 10px; border-radius: 4px; margin: 16px;
+    transition: all 0.15s;
+  }
+  .lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* LOADING / ERROR / EMPTY */
+  .state-box {
+    text-align: center; padding: 60px 20px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .state-box .ico { font-size: 40px; margin-bottom: 16px; }
+  .state-box p { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+  .spinner {
+    width: 40px; height: 40px; border-radius: 50%; margin: 0 auto 16px;
+    border: 2px solid var(--border2); border-top-color: var(--accent2);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box {
+    background: rgba(255,82,82,0.08); border: 1px solid rgba(255,82,82,0.3);
+    border-radius: 8px; padding: 20px 24px; color: var(--danger); font-size: 13px;
+    margin-bottom: 20px; letter-spacing: 0.5px;
+  }
+
+  /* MORE INFO LINK */
+  .more-link {
+    text-align: center; margin-top: 20px;
+    font-size: 11px; color: var(--muted); letter-spacing: 2px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: rgba(79,195,247,0.2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(79,195,247,0.4); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .tabs { gap: 0; }
+    .tab { padding: 12px 12px; font-size: 9px; letter-spacing: 1px; }
+    header { flex-wrap: wrap; }
+    .api-badge { display: none; }
+    .apod-body { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield" style="position:fixed;inset:0;z-index:0;pointer-events:none;"></canvas>
+
+<div class="wrapper">
+
+  <header>
+    <div class="logo-icon">🛸</div>
+    <div class="header-text">
+      <h1>NASA Space Explorer</h1>
+      <p>Powered by NASA Open APIs &bull; Free &amp; Open Data</p>
+    </div>
+    <div class="api-badge">API: DEMO_KEY</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('apod', this)">☀ Astronomy Pic</button>
+    <button class="tab" onclick="switchTab('mars', this)">🔴 Mars Rover</button>
+    <button class="tab" onclick="switchTab('neo', this)">☄ Near-Earth Objects</button>
+  </div>
+
+  <!-- APOD -->
+  <div id="apod" class="section active">
+    <div class="controls">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="apod-date" />
+      </div>
+      <button class="btn" onclick="loadAPOD()">Fetch Picture</button>
+      <button class="btn secondary" onclick="loadRandomAPOD()">↺ Random</button>
+      <button class="btn secondary" onclick="loadTodayAPOD()">Today</button>
+    </div>
+    <div id="apod-content"></div>
+  </div>
+
+  <!-- MARS -->
+  <div id="mars" class="section">
+    <div class="controls">
+      <div class="field">
+        <label>Rover</label>
+        <select id="rover-sel">
+          <option value="curiosity">Curiosity</option>
+          <option value="perseverance">Perseverance</option>
+          <option value="opportunity">Opportunity</option>
+          <option value="spirit">Spirit</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sol (Martian Day)</label>
+        <input type="number" id="sol-input" value="1000" min="1" max="4500" style="width:120px" />
+      </div>
+      <div class="field">
+        <label>Camera</label>
+        <select id="cam-sel">
+          <option value="">All Cameras</option>
+          <option value="FHAZ">Front Hazard</option>
+          <option value="RHAZ">Rear Hazard</option>
+          <option value="MAST">Mast</option>
+          <option value="CHEMCAM">ChemCam</option>
+          <option value="MAHLI">MAHLI</option>
+          <option value="NAVCAM">NavCam</option>
+          <option value="PANCAM">PanCam</option>
+        </select>
+      </div>
+      <button class="btn" onclick="loadMars()">Fetch Photos</button>
+    </div>
+    <div id="mars-stats" style="display:none" class="stats-row"></div>
+    <div id="mars-content"></div>
+  </div>
+
+  <!-- NEO -->
+  <div id="neo" class="section">
+    <div class="controls">
+      <div class="field">
+        <label>Start Date</label>
+        <input type="date" id="neo-start" />
+      </div>
+      <div class="field">
+        <label>End Date (max 7 days)</label>
+        <input type="date" id="neo-end" />
+      </div>
+      <div class="field">
+        <label>Filter</label>
+        <select id="neo-filter">
+          <option value="all">All NEOs</option>
+          <option value="hazardous">Hazardous Only</option>
+          <option value="safe">Safe Only</option>
+        </select>
+      </div>
+      <button class="btn" onclick="loadNEO()">Scan Asteroids</button>
+    </div>
+    <div id="neo-stats" style="display:none" class="stats-row"></div>
+    <div id="neo-content"></div>
+  </div>
+
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-inner">
+    <button class="lightbox-close" onclick="document.getElementById('lightbox').classList.remove('open')">✕</button>
+    <img id="lb-img" src="" alt="" />
+    <div class="lightbox-body">
+      <h3 id="lb-title"></h3>
+      <p id="lb-desc"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_KEY = '2aTJlU8glmdzbfyRi2bTofoRIHTwURFWGKyA0H5w';
+const BASE = 'https://api.nasa.gov';
+
+// ---- STARFIELD ----
+(function(){
+  const c = document.getElementById('starfield');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize(){ c.width=innerWidth; c.height=innerHeight; }
+  function init(){
+    stars=[];
+    for(let i=0;i<220;i++) stars.push({
+      x:Math.random()*c.width, y:Math.random()*c.height,
+      r:Math.random()*1.4+0.2, a:Math.random(), da:(Math.random()*0.003+0.001)*(Math.random()<0.5?1:-1)
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(let s of stars){
+      s.a+=s.da; if(s.a<0.1||s.a>1) s.da*=-1;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${s.a})`; ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  resize(); init(); draw();
+  window.addEventListener('resize',()=>{resize();init();});
+})();
+
+// ---- UTILS ----
+function today(){ return new Date().toISOString().split('T')[0]; }
+function fmtDate(d){ return new Date(d+'T00:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}); }
+function numFmt(n){ return Number(n).toLocaleString(undefined,{maximumFractionDigits:0}); }
+
+// Set defaults
+const apodDateEl = document.getElementById('apod-date');
+const neoStart = document.getElementById('neo-start');
+const neoEnd = document.getElementById('neo-end');
+apodDateEl.max = today(); apodDateEl.value = today();
+const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-6);
+neoStart.value = weekAgo.toISOString().split('T')[0];
+neoEnd.value = today();
+neoStart.max = today(); neoEnd.max = today();
+
+// ---- TABS ----
+function switchTab(name, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(name).classList.add('active');
+}
+
+// ---- LOADING ----
+function showLoading(id, msg='Fetching data from NASA...'){
+  document.getElementById(id).innerHTML=`<div class="state-box"><div class="spinner"></div><p>${msg}</p></div>`;
+}
+function showError(id, msg){
+  document.getElementById(id).innerHTML=`<div class="error-box">⚠ ${msg}</div>`;
+}
+function showEmpty(id, msg){
+  document.getElementById(id).innerHTML=`<div class="state-box"><div class="ico">🔭</div><p>${msg}</p></div>`;
+}
+
+// ---- APOD ----
+async function loadAPOD(date){
+  const d = date || apodDateEl.value || today();
+  showLoading('apod-content','Fetching astronomy picture...');
+  try {
+    const res = await fetch(`${BASE}/planetary/apod?api_key=${API_KEY}&date=${d}&hd=true`);
+    const data = await res.json();
+    if(data.error || data.code===400){ showError('apod-content', data.error?.message || data.msg || 'API error'); return; }
+    const isVideo = data.media_type === 'video';
+    document.getElementById('apod-content').innerHTML = `
+      <div class="apod-wrapper">
+        <div class="apod-img-wrap">
+          ${isVideo
+            ? `<div style="background:#000;padding:20px;font-size:13px;color:var(--muted)">📹 Today's APOD is a video.
+               <a href="${data.url}" target="_blank" class="apod-video-link" style="display:inline-flex;margin-left:12px">Watch on NASA ↗</a></div>`
+            : `<img src="${data.hdurl||data.url}" alt="${data.title}" /><div class="img-overlay"></div>`
+          }
+        </div>
+        <div class="apod-body">
+          <h2>${data.title}</h2>
+          <div class="apod-meta">
+            <span><strong>Date:</strong> ${fmtDate(data.date)}</span>
+            ${data.copyright ? `<span><strong>Credit:</strong> ${data.copyright.trim()}</span>` : ''}
+            <span><strong>Media:</strong> ${data.media_type}</span>
+          </div>
+          <p class="apod-explanation">${data.explanation}</p>
+          ${!isVideo ? `<div style="margin-top:18px"><a href="${data.hdurl||data.url}" target="_blank" class="apod-video-link">View Full Resolution ↗</a></div>` : ''}
+        </div>
+      </div>`;
+  } catch(e){ showError('apod-content', 'Network error. NASA DEMO_KEY has rate limits (30 req/hr). Try again later.'); }
+}
+
+function loadTodayAPOD(){ apodDateEl.value=today(); loadAPOD(); }
+function loadRandomAPOD(){
+  const start = new Date('1995-06-16').getTime();
+  const range = Date.now() - start;
+  const rand = new Date(start + Math.random()*range).toISOString().split('T')[0];
+  apodDateEl.value = rand; loadAPOD(rand);
+}
+
+// ---- MARS ----
+async function loadMars(){
+  const rover = document.getElementById('rover-sel').value;
+  const sol = document.getElementById('sol-input').value || 1000;
+  const cam = document.getElementById('cam-sel').value;
+  showLoading('mars-content', `Contacting ${rover.charAt(0).toUpperCase()+rover.slice(1)} rover...`);
+  document.getElementById('mars-stats').style.display = 'none';
+  try {
+    const url = `${BASE}/mars-photos/api/v1/rovers/${rover}/photos?sol=${sol}&api_key=${API_KEY}${cam?'&camera='+cam:''}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const photos = data.photos || [];
+    if(!photos.length){ showEmpty('mars-content',`No photos found for ${rover} on Sol ${sol}. Try a different sol or camera.`); return; }
+    const cams = new Set(photos.map(p=>p.camera.name)).size;
+    const si = document.getElementById('mars-stats');
+    si.style.display = 'grid';
+    si.innerHTML = `
+      <div class="stat-card"><div class="num">${photos.length}</div><div class="lbl">Photos Found</div></div>
+      <div class="stat-card"><div class="num">${cams}</div><div class="lbl">Cameras Active</div></div>
+      <div class="stat-card"><div class="num">Sol ${sol}</div><div class="lbl">Martian Day</div></div>
+      <div class="stat-card"><div class="num">${fmtDate(photos[0].earth_date)}</div><div class="lbl">Earth Date</div></div>`;
+    const shown = photos.slice(0, 24);
+    document.getElementById('mars-content').innerHTML = `
+      <div class="photo-grid">
+        ${shown.map(p=>`
+          <div class="photo-item" onclick="openLightbox('${p.img_src}','${p.camera.full_name}','Sol ${p.sol} · ${fmtDate(p.earth_date)} · ${rover.charAt(0).toUpperCase()+rover.slice(1)}')">
+            <img src="${p.img_src}" alt="${p.camera.name}" loading="lazy" onerror="this.parentElement.style.display='none'" />
+            <div class="photo-info">
+              <div class="cam-name">${p.camera.name}</div>
+              <div class="cam-full">${p.camera.full_name}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      ${photos.length>24?`<p class="more-link" style="margin-top:16px">Showing 24 of ${photos.length} photos</p>`:''}`;
+  } catch(e){ showError('mars-content','Failed to fetch Mars photos. Check your connection.'); }
+}
+
+// ---- NEO ----
+async function loadNEO(){
+  const s = neoStart.value, e = neoEnd.value;
+  if(!s||!e){ return; }
+  const d1=new Date(s), d2=new Date(e);
+  if((d2-d1)>7*86400000){ alert('Date range cannot exceed 7 days.'); return; }
+  showLoading('neo-content','Scanning near-Earth space...');
+  document.getElementById('neo-stats').style.display='none';
+  try {
+    const res = await fetch(`${BASE}/neo/rest/v1/feed?start_date=${s}&end_date=${e}&api_key=${API_KEY}`);
+    const data = await res.json();
+    if(data.error){ showError('neo-content', data.error); return; }
+    let all = Object.values(data.near_earth_objects).flat();
+    const totalCount = all.length;
+    const hazCount = all.filter(n=>n.is_potentially_hazardous_asteroid).length;
+
+    // filter
+    const filter = document.getElementById('neo-filter').value;
+    if(filter==='hazardous') all = all.filter(n=>n.is_potentially_hazardous_asteroid);
+    if(filter==='safe') all = all.filter(n=>!n.is_potentially_hazardous_asteroid);
+
+    // sort by size
+    all.sort((a,b)=>b.estimated_diameter.kilometers.estimated_diameter_max - a.estimated_diameter.kilometers.estimated_diameter_max);
+
+    const si = document.getElementById('neo-stats');
+    si.style.display='grid';
+    si.innerHTML=`
+      <div class="stat-card"><div class="num">${totalCount}</div><div class="lbl">Total NEOs</div></div>
+      <div class="stat-card"><div class="num danger">${hazCount}</div><div class="lbl">Potentially Hazardous</div></div>
+      <div class="stat-card"><div class="num safe">${totalCount-hazCount}</div><div class="lbl">Non-Hazardous</div></div>`;
+
+    if(!all.length){ showEmpty('neo-content','No NEOs match your filter.'); return; }
+
+    document.getElementById('neo-content').innerHTML=`
+      <div class="neo-grid">
+        ${all.slice(0,18).map(n=>{
+          const c = n.close_approach_data[0];
+          const d = n.estimated_diameter.kilometers;
+          const avgD = ((d.estimated_diameter_min+d.estimated_diameter_max)/2).toFixed(3);
+          const vel = parseFloat(c?.relative_velocity?.kilometers_per_hour||0);
+          const miss = parseFloat(c?.miss_distance?.kilometers||0);
+          const isHaz = n.is_potentially_hazardous_asteroid;
+          return `<div class="neo-card ${isHaz?'hazardous':'safe-neo'}">
+            <span class="badge ${isHaz?'danger':'safe'}">${isHaz?'HAZARDOUS':'SAFE'}</span>
+            <div class="neo-name">${n.name.replace(/[()]/g,'')}</div>
+            <div class="neo-stats">
+              <div class="neo-stat"><span class="key">Est. Diameter</span><span class="val">${avgD} km</span></div>
+              <div class="neo-divider"></div>
+              <div class="neo-stat"><span class="key">Velocity</span><span class="val highlight">${numFmt(vel)} km/h</span></div>
+              <div class="neo-stat"><span class="key">Miss Distance</span><span class="val">${numFmt(miss)} km</span></div>
+              <div class="neo-stat"><span class="key">Lunar Distance</span><span class="val">${parseFloat(c?.miss_distance?.lunar||0).toFixed(2)} LD</span></div>
+            </div>
+            <div class="approach-date">Closest approach: ${c?.close_approach_date||'—'}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${all.length>18?`<p class="more-link" style="margin-top:16px">Showing 18 of ${all.length} objects</p>`:''}`;
+  } catch(e){ showError('neo-content','Failed to fetch NEO data.'); }
+}
+
+// ---- LIGHTBOX ----
+function openLightbox(img, title, desc){
+  document.getElementById('lb-img').src=img;
+  document.getElementById('lb-title').textContent=title;
+  document.getElementById('lb-desc').textContent=desc;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(e){ if(e.target.id==='lightbox') document.getElementById('lightbox').classList.remove('open'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('lightbox').classList.remove('open'); });
+
+// ---- INIT ----
+loadAPOD();
+</script>
+</body>
+</html>
